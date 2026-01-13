@@ -31,6 +31,7 @@ export interface Database {
           created_at?: string
           updated_at?: string
         }
+        Relationships: []
       }
       note_versions: {
         Row: {
@@ -57,8 +58,19 @@ export interface Database {
           version?: number
           created_at?: string
         }
+        Relationships: [
+          {
+            foreignKeyName: "note_versions_note_id_fkey"
+            columns: ["note_id"]
+            referencedRelation: "notes"
+            referencedColumns: ["id"]
+          }
+        ]
       }
     }
+    Views: {}
+    Functions: {}
+    Enums: {}
   }
 }
 
