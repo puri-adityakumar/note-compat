@@ -1,122 +1,84 @@
-# Collaborative Note-Taking App
+# note-compat
 
-A minimal, real-time collaborative note-taking application built with Next.js 14, shadcn/ui, Tiptap, and Supabase.
-
-## Features
-
-- **Notes CRUD** - Create, edit, delete notes
-- **Rich Text** - Bold, italic, headings, lists, code blocks, quotes
-- **Real-time Sync** - Live updates across tabs/users via Supabase Realtime
-- **Version History** - Save versions manually, restore to previous states
-- **Shareable** - Share notes via URL
-
-## Tech Stack
-
-- **Framework**: Next.js 14 (App Router)
-- **UI**: shadcn/ui + Tailwind CSS
-- **Editor**: Tiptap
-- **Database**: Supabase (PostgreSQL + Realtime)
-- **State**: Zustand
-- **Font**: Geist Mono
+A minimal, real-time collaborative note-taking app with rich text editing, version history, and live presence indicators — built with Next.js 14, Tiptap, and Supabase.
 
 ## Setup
 
-### 1. Install dependencies
-
 ```bash
+# Install dependencies
 pnpm install
-```
 
-### 2. Configure Supabase
-
-Create a project at [supabase.com](https://supabase.com), then run this SQL in the SQL Editor:
-
-```sql
--- Notes table
-CREATE TABLE notes (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  title TEXT NOT NULL DEFAULT 'Untitled',
-  content JSONB DEFAULT '{}',
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  updated_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Version history table
-CREATE TABLE note_versions (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  note_id UUID REFERENCES notes(id) ON DELETE CASCADE,
-  title TEXT NOT NULL,
-  content JSONB NOT NULL,
-  version INTEGER NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Enable realtime
-ALTER PUBLICATION supabase_realtime ADD TABLE notes;
-
--- Auto-update updated_at
-CREATE OR REPLACE FUNCTION update_updated_at()
-RETURNS TRIGGER AS $$
-BEGIN
-  NEW.updated_at = NOW();
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER notes_updated_at
-  BEFORE UPDATE ON notes
-  FOR EACH ROW
-  EXECUTE FUNCTION update_updated_at();
-```
-
-### 3. Add environment variables
-
-Copy `.env.example` to `.env.local`:
-
-```bash
+# Copy environment file
 cp .env.example .env.local
-```
 
-Fill in your Supabase credentials:
+# Add your Supabase credentials to .env.local
+# NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+# NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-```
-
-### 4. Run development server
-
-```bash
+# Run development server
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+## Documentation
 
-## Project Structure
+### Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Framework | Next.js 14 (App Router) |
+| UI | shadcn/ui + Tailwind CSS |
+| Editor | Tiptap |
+| Database | Supabase (PostgreSQL) |
+| Real-time | Supabase Realtime |
+| State | Zustand |
+| Font | Geist Mono |
+
+### Database Schema
+
+| Table | Columns | Description |
+|-------|---------|-------------|
+| `notes` | `id`, `title`, `content`, `created_at`, `updated_at` | Stores note data with JSONB content |
+| `note_versions` | `id`, `note_id`, `title`, `content`, `version`, `created_at` | Version history snapshots |
+
+### API Routes
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/` | Notes list page |
+| `GET` | `/notes/[id]` | Note editor page |
+
+> Note: All data operations use Supabase client directly (no custom API routes).
+
+### Project Structure
 
 ```
 /app
-  /notes/[id]     - Note editor page
-  page.tsx        - Notes list
+  layout.tsx            # Root layout with Geist Mono font
+  page.tsx              # Home — notes list
+  globals.css           # Global styles + Tiptap styling
+  /notes/[id]
+    page.tsx            # Note editor page
+
 /components
-  /editor         - Tiptap editor, toolbar
-  /notes          - Note card, list, version history
-  /ui             - shadcn components
+  /editor
+    editor.tsx          # Tiptap editor with real-time sync
+    toolbar.tsx         # Formatting toolbar
+    presence-indicator.tsx  # Online users + typing indicator
+  /notes
+    note-card.tsx       # Note preview card
+    note-list.tsx       # Notes grid with create button
+    version-history.tsx # Version list + restore
+  /ui
+    button.tsx          # shadcn button component
+
 /lib
-  /supabase       - Client, types
-  /store          - Zustand store
+  utils.ts              # cn() utility
+  /supabase
+    client.ts           # Supabase browser client
+    types.ts            # Database types
+  /store
+    note-store.ts       # Zustand store
+  /hooks
+    use-presence.ts     # Real-time presence hook
 ```
 
-## Deployment
-
-Deploy to Vercel:
-
-```bash
-vercel
-```
-
-Add environment variables in Vercel dashboard.
-
-## License
-
-MIT
