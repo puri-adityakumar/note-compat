@@ -10,6 +10,8 @@ import { Toolbar } from "./toolbar"
 import { VersionHistory } from "@/components/notes/version-history"
 import { Button } from "@/components/ui/button"
 import { ArrowLeft, Save, History, Trash2 } from "lucide-react"
+import { usePresence } from "@/lib/hooks/use-presence"
+import { PresenceIndicator } from "./presence-indicator"
 
 interface NoteEditorProps {
   noteId: string
@@ -23,6 +25,9 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   const [saving, setSaving] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const debounceRef = useRef<NodeJS.Timeout>()
+  const typingTimeoutRef = useRef<NodeJS.Timeout>()
+
+  const { users, typingUsers, setTyping, userId } = usePresence({ noteId })
 
   const editor = useEditor({
     extensions: [StarterKit],
@@ -34,6 +39,15 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
       },
     },
     onUpdate: ({ editor }) => {
+      // Set typing indicator
+      setTyping(true)
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current)
+      }
+      typingTimeoutRef.current = setTimeout(() => {
+        setTyping(false)
+      }, 1000)
+
       // Debounced sync to Supabase
       if (debounceRef.current) {
         clearTimeout(debounceRef.current)
@@ -162,10 +176,17 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <Button variant="ghost" size="sm" onClick={() => router.push("/")}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          back
-        </Button>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={() => router.push("/")}>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            back
+          </Button>
+          <PresenceIndicator
+            users={users}
+            typingUsers={typingUsers}
+            currentUserId={userId}
+          />
+        </div>
         <div className="flex gap-2">
           <Button
             variant="ghost"
