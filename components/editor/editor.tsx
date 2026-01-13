@@ -27,6 +27,7 @@ export function NoteEditor({ noteId }: NoteEditorProps) {
   const editor = useEditor({
     extensions: [StarterKit],
     content: "",
+    immediatelyRender: false,
     editorProps: {
       attributes: {
         class: "tiptap prose prose-invert max-w-none focus:outline-none",
